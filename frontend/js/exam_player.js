@@ -123,17 +123,25 @@ async function initFreshExam() {
                     });
                 }
 
-                if (filterConfig.hash) {
-                    const hashLower = filterConfig.hash.toLowerCase();
-                    allQuestions = allQuestions.filter(q => q.question.toLowerCase().includes(hashLower));
-                }
+                allQuestions.sort((a, b) => {
+                    if (a.format !== b.format) return a.format < b.format ? -1 : 1;
+                    return a.id - b.id;
+                });
 
-                if (filterConfig.order === 'random') {
-                    allQuestions.sort(() => 0.5 - Math.random());
+                // ★修正: ハッシュ値があればシード付き乱数、なければ通常の Math.random を使用
+                const hasHash = !!(filterConfig.hash && String(filterConfig.hash).trim() !== '');
+                const randomFunc = hasHash
+                    ? createSeededRandom(String(filterConfig.hash).trim())
+                    : Math.random;
+
+                if (filterConfig.order === 'random' || (!filterConfig.order && hasHash)) {
+                    allQuestions = deterministicShuffle(allQuestions, randomFunc);
                 } else if (filterConfig.order === 'category') {
                     allQuestions.sort((a, b) => (a.categoryMajorId || 999999) - (b.categoryMajorId || 999999) || a.id - b.id);
                 } else if (filterConfig.order === 'priority') {
                     const weight = { 'bench': 1, 'red': 2, 'yellow': 3, 'goal': 4, 'hat': 5 };
+                    // 同率の優先度内をシード付き（またはランダム）でシャッフルしてから安定ソート
+                    allQuestions = deterministicShuffle(allQuestions, randomFunc);
                     allQuestions.sort((a, b) => {
                         const getStat = (q) => {
                             const hArr = historyMap[q.format + '_' + q.id];
@@ -144,14 +152,11 @@ async function initFreshExam() {
                             if (len >= 2 && !hArr[len-1] && !hArr[len-2]) return 'red';
                             return 'yellow';
                         };
-                        const statA = getStat(a);
-                        const statB = getStat(b);
-                        if (weight[statA] !== weight[statB]) return weight[statA] - weight[statB];
-                        return 0.5 - Math.random(); 
+                        return weight[getStat(a)] - weight[getStat(b)];
                     });
                 }
             } else {
-                allQuestions.sort(() => 0.5 - Math.random());
+                allQuestions = deterministicShuffle(allQuestions, Math.random);
             }
             
             // ★ 修正：出題数の設定を正しく反映する
@@ -638,4 +643,33 @@ function moveOptionFocus(direction) {
 function selectOptionDirectly(num) {
     const labels = document.querySelectorAll('.mcq-label');
     if (num > 0 && num <= labels.length) labels[num - 1].querySelector('input').click();
+}
+
+// 文字列（ハッシュ値）から環境非依存の決定論的な乱数生成器（Mulberry32）を作る
+function createSeededRandom(seedStr) {
+    // 文字列を32bit整数ハッシュに変換（FNV-1a）
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < seedStr.length; i++) {
+        h ^= seedStr.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+    }
+    let seed = h >>> 0;
+
+    // 0以上1未満の擬似乱数を返す関数（Mulberry32）
+    return function() {
+        seed = (seed + 0x6D2B79F5) | 0;
+        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+// 環境に依存しない Fisher-Yates シャッフル
+function deterministicShuffle(array, randomFunc) {
+    const result = [...array];
+    for (let i = result.length - 1; i > 0; i--) {
+        const j = Math.floor(randomFunc() * (i + 1));
+        [result[i], result[j]] = [result[j], result[i]];
+    }
+    return result;
 }
