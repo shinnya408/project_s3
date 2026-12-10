@@ -20,6 +20,7 @@
         </div>
         <div class="header-center">
             <span class="timer-badge" style="background: var(--success); color: white; border: none;">復習モード</span>
+            <span id="review-total-time" class="timer-badge" style="font-size: 0.9em;">⏱️ 総合: --</span>
         </div>
         <div class="header-right">
             <button id="theme-toggle" class="icon-btn" onclick="toggleTheme()" title="ライト/ダーク切替">🌙</button>
@@ -34,6 +35,7 @@
                 <div class="q-header" style="display: flex; gap: 10px; flex-wrap: wrap;">
                     <span id="q-no-badge" class="badge">第 1 問</span>
                     <span id="q-id-badge" class="badge category-badge">ID: --</span>
+                    <span id="q-time-badge" class="badge" style="background: var(--bg-main); color: var(--text-sub); border: 1px solid var(--border);">⏱️ --</span>
                     
                     <span id="q-flag-indicator" class="badge" style="background: #fbbf24; color: #000; display: none;">
                         🚩 フラグ

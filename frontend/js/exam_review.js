@@ -31,6 +31,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     examQuestions = data.questions;
     userAnswers = data.answers;
 
+    const totalTimeSpent = userAnswers.reduce((sum, ans) => sum + (ans.timeSpent || 0), 0);
+    const totalTimeEl = document.getElementById('review-total-time');
     if (targetUserId && targetUserName) {
         document.getElementById('q-no-badge').innerText = `👀 ${targetUserName} さんの解答`;
     }
@@ -91,6 +93,19 @@ function showQuestion(index) {
     document.getElementById('q-text').innerText = q.question;
     document.getElementById('exp-text').style.whiteSpace = 'pre-wrap';
     document.getElementById('exp-text').innerText = q.explanation || "この問題には解説が設定されていません。";
+
+    const timeSpent = ans.timeSpent || 0;
+    const timeBadge = document.getElementById('q-time-badge');
+    if (timeBadge) {
+        timeBadge.innerText = `⏱️ ${formatDuration(timeSpent)}`;
+        if (timeSpent >= 180) {
+            timeBadge.style.color = 'var(--danger)';
+            timeBadge.style.fontWeight = 'bold';
+        } else {
+            timeBadge.style.color = 'var(--text-sub)';
+            timeBadge.style.fontWeight = 'normal';
+        }
+    }
 
     const flagInd = document.getElementById('q-flag-indicator');
     if (flagInd) flagInd.style.display = ans.flagged ? 'inline-block' : 'none';
@@ -294,6 +309,7 @@ function showExamListModal() {
         btn.style.marginBottom = '8px';
         btn.style.borderLeft = `5px solid ${isCorrect ? 'var(--success)' : 'var(--danger)'}`;
         
+        const timeText = formatDuration(ans.timeSpent || 0);
         btn.innerText = `問${i + 1} - ${isCorrect ? '⭕ 正解' : '❌ 不正解'}${flagText}`;
         btn.onclick = () => { showQuestion(i); closeModal('list-modal'); };
         container.appendChild(btn);
@@ -374,6 +390,17 @@ async function addNewTagFromQuiz() {
     } catch (e) {
         alert('タグの作成に失敗しました。');
     }
+}
+
+// ★追加: 秒数を「時間・分・秒」にフォーマットする関数（ファイル上部などに配置）
+function formatDuration(totalSec) {
+    const sec = Math.max(0, Math.floor(totalSec || 0));
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    if (h > 0) return `${h}時間${m}分${s}秒`;
+    if (m > 0) return `${m}分${s}秒`;
+    return `${s}秒`;
 }
 
 async function saveQuizTags() {

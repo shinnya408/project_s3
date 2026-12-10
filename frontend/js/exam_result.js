@@ -91,6 +91,7 @@ function getCorrectValues(q) {
 
 function gradeExam() {
     let correctCount = 0;
+    let totalTimeSpent = 0;
     const totalCount = examQuestions.length;
     const listContainer = document.getElementById('result-list');
     listContainer.innerHTML = '';
@@ -122,9 +123,10 @@ function gradeExam() {
         else incorrectQuestionsToRevenge.push(q);
 
         const timeSpent = ans.timeSpent || 0;
+        totalTimeSpent += timeSpent;
+        const timeText = formatDuration(timeSpent);
         const timeMin = Math.floor(timeSpent / 60);
         const timeSec = timeSpent % 60;
-        const timeText = timeMin > 0 ? `${timeMin}分${timeSec}秒` : `${timeSec}秒`;
         const timeStyle = timeSpent >= 180 ? 'color: var(--danger); font-weight: bold;' : 'color: var(--text-sub);';
 
         const item = document.createElement('div');
@@ -160,6 +162,11 @@ function gradeExam() {
     const percent = Math.round((correctCount / totalCount) * 100) || 0;
     document.getElementById('score-percent').innerText = `${percent}%`;
     document.getElementById('score-text').innerText = `${correctCount} / ${totalCount} 問 正解`;
+
+    const totalTimeEl = document.getElementById('total-time-text');
+    if (totalTimeEl) {
+        totalTimeEl.innerText = `⏱️ 総合時間: ${formatDuration(totalTimeSpent)}`;
+    }
     
     const msgEl = document.getElementById('score-message');
     
@@ -513,6 +520,16 @@ async function saveQuizTags() {
 
 function goToReviewPlayer() { 
     window.location.href = `exam_review?workbookId=${workbookId}${getExtraParams()}`; 
+}
+
+function formatDuration(totalSec) {
+    const sec = Math.max(0, Math.floor(totalSec || 0));
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    if (h > 0) return `${h}時間${m}分${s}秒`;
+    if (m > 0) return `${m}分${s}秒`;
+    return `${s}秒`;
 }
 
 function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
